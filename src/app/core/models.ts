@@ -1,0 +1,30 @@
+export interface Game {
+  appid: number;
+  name: string;
+}
+
+/** `loading`: library being fetched. `private`: profile or library hidden, left out of comparisons. */
+export type PlayerStatus = 'loading' | 'ready' | 'private';
+
+export interface Player {
+  steamid: string;
+  name: string;
+  avatar: string;
+  /** 1-based index into the `--player-N` palette. */
+  color: number;
+  status: PlayerStatus;
+  games: readonly Game[];
+}
+
+export interface PlayerSummary {
+  steamid: string;
+  name: string;
+  avatar: string;
+  isPublic: boolean;
+}
+
+export interface OwnedGames {
+  steamid: string;
+  private: boolean;
+  games: Game[];
+}

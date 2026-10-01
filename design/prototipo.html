@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coop Lobby — protótipo</title>
+<!-- Protótipo de referência com dados FICTÍCIOS. Não é código de produção. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0D1014;--header-bg:#11161B;--surface:#151A20;--surface-2:#1A2028;--border:#232B34;--border-strong:#2E3843;--text:#E8ECEF;--text-muted:#9AA6B2;--text-faint:#6F7B87;--text-on-segment:#C9D1D9;--accent:#F2A541;--on-accent:#1A1206;--error:#FF9B8A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px}
+button{font-family:inherit;cursor:pointer}
+input::placeholder{color:var(--text-faint)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:24px;padding-right:24px}
+.hdr-outer{position:sticky;top:0;z-index:2;background:var(--header-bg);border-bottom:1px solid #222A33}
+.hdr{padding-top:16px;padding-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;letter-spacing:-.01em}
+.addform{flex:1 1 360px;max-width:640px;display:flex;flex-direction:column;gap:6px}
+.addform label{font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;gap:8px}
+.addform input{flex-grow:1;min-width:0;height:44px;padding:0 14px;background:var(--bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:16px}
+.addbtn{flex-shrink:0;height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.err{font-size:13px;color:var(--error)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:14px}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:2px;background:var(--surface-2);border:1px solid #2A333D;border-radius:999px}
+.av{border-radius:50%;color:#12161A;display:flex;align-items:center;justify-content:center;font-weight:700}
+.chip .av{width:32px;height:32px;margin-left:2px;font-size:14px}
+.chip-txt{display:flex;flex-direction:column;line-height:1.2}
+.chip-name{font-weight:600;font-size:14px}
+.chip-sub{font-size:12px;color:var(--text-muted)}
+.mono{font-family:'IBM Plex Mono',monospace}
+.rm{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--text-muted);display:flex;align-items:center;justify-content:center}
+.main{padding-top:32px;padding-bottom:64px;display:flex;flex-direction:column;gap:24px}
+.empty{padding:56px 20px;border:1px dashed var(--border-strong);border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.empty h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:24px}
+.empty p{margin:0;max-width:440px;color:var(--text-muted);line-height:1.5}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.title{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;letter-spacing:-.02em}
+.summary{margin:6px 0 0;color:var(--text-muted);font-size:14px;line-height:1.4}
+.hint{margin:0;font-size:13px;color:var(--text-muted)}
+.seg{display:flex;padding:4px;gap:4px;background:var(--surface);border:1px solid #2A333D;border-radius:10px}
+.seg button{flex:1 1 auto;height:44px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:var(--text-on-segment);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.mob{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cover{height:104px;padding:10px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+.cover-ini{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;color:rgba(255,255,255,.22);letter-spacing:-.02em}
+.badge{font-size:12px;font-weight:600;padding:3px 7px;border-radius:6px;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+.card-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex-grow:1}
+.card-title{margin:0;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
+.owners{display:flex;gap:3px}
+.owners .av{width:22px;height:22px;font-size:11px}
+.own-lbl{font-size:12px;color:var(--text-muted);white-space:nowrap}
+.foot{margin:0;font-size:12px;color:var(--text-faint);line-height:1.5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){
+.hdr-outer{position:static}
+.wrap{padding-left:16px;padding-right:16px}
+.hdr{padding-top:12px;padding-bottom:12px;gap:12px}
+.addform{flex-basis:100%;max-width:none}
+.addbtn{padding:0;width:44px;justify-content:center}
+.addbtn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.desk{display:none}.mob{display:inline}
+.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.main{padding-top:20px;padding-bottom:40px;gap:16px}
+.title{font-size:24px}
+.seg-wrap,.seg{width:100%}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cover{height:72px;padding:8px 10px}
+.cover-ini{font-size:24px}
+.card-body{padding:10px 10px 12px}
+.card-title{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header class="hdr-outer">
+  <div class="wrap hdr">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F2A541" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="12" rx="4"/><path d="M7 11v4M5 13h4"/><circle cx="16" cy="12" r="1"/><circle cx="18" cy="14.5" r="1"/></svg>
+      Coop Lobby
+    </div>
+    <form class="addform" id="form" novalidate>
+      <label for="steamid">Adicionar jogador<span class="desk"> — SteamID64 ou URL do perfil</span><span class="mob"> (SteamID ou URL)</span></label>
+      <div class="row">
+        <input id="steamid" type="text" placeholder="76561198000000000" autocomplete="off">
+        <button class="addbtn" type="submit">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="lbl">Adicionar</span>
+        </button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </div>
+  <div class="wrap chips" id="chips"></div>
+</header>
+<main class="wrap main">
+  <div id="content"></div>
+  <p class="foot">Fonte: biblioteca pública do perfil Steam, filtrada pela categoria Co-op online (category2=38). Perfis privados não podem ser lidos.</p>
+</main>
+
+<script>
+// Dados fictícios para o protótipo
+const POOL = [
+  { id: "a", name: "rafa_bk", steamid: "76561198012345678", initial: "R", color: "#F2A541" },
+  { id: "b", name: "lunatica", steamid: "76561198087654321", initial: "L", color: "#6CC4E0" },
+  { id: "c", name: "tio_kaique", steamid: "76561198112233445", initial: "K", color: "#D9A0F0" }
+];
+const GAMES = [
+  ["Deep Rock Galactic","abc"],["Helldivers 2","ab"],["It Takes Two","ab"],["Valheim","abc"],
+  ["Stardew Valley","ac"],["Portal 2","abc"],["Left 4 Dead 2","abc"],["Lethal Company","ab"],
+  ["Risk of Rain 2","ac"],["Don't Starve Together","abc"],["Borderlands 2","a"],["Terraria","abc"],
+  ["Phasmophobia","ab"],["Sea of Thieves","a"],["Monster Hunter: World","ac"],["Baldur's Gate 3","ab"],
+  ["Overcooked! 2","bc"],["Grounded","ab"],["Raft","b"],["Payday 2","ac"],["Remnant II","a"],
+  ["Satisfactory","abc"],["Core Keeper","c"],["Unrailed!","bc"]
+];
+const state = { userIds: ["a"], onlyCommon: false };
+const byId = Object.fromEntries(POOL.map(p => [p.id, p]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const raw = $("steamid").value.trim();
+  const ids = state.userIds;
+  let err = "";
+  const typed = POOL.find(p => raw.includes(p.steamid));
+  if (!raw) err = "Digite um SteamID64 (17 dígitos) ou a URL do perfil.";
+  else if (typed && ids.includes(typed.id)) err = "Esse jogador já está na sala.";
+  else {
+    const next = typed || POOL.find(p => !ids.includes(p.id));
+    if (!next) err = "Protótipo: só há 3 perfis simulados.";
+    else { state.userIds = ids.concat(next.id); $("steamid").value = ""; }
+  }
+  $("err").textContent = err;
+  render();
+});
+$("steamid").addEventListener("input", () => { $("err").textContent = ""; });
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === "remove") state.userIds = state.userIds.filter(u => u !== b.dataset.id);
+  if (act === "all") state.onlyCommon = false;
+  if (act === "common") state.onlyCommon = true;
+  render();
+});
+
+function render() {
+  const ids = state.userIds, n = ids.length;
+  const owned = g => ids.filter(id => g[1].includes(id));
+  const union = GAMES.map((g, i) => ({ g, i, own: owned(g) })).filter(x => x.own.length);
+  const common = union.filter(x => x.own.length === n);
+  const onlyCommon = state.onlyCommon && n >= 2;
+  const list = (onlyCommon ? common : union).slice()
+    .sort((x, y) => (y.own.length - x.own.length) || x.g[0].localeCompare(y.g[0], "pt-BR"));
+
+  $("chips").style.display = n ? "" : "none";
+  $("chips").innerHTML = '<span class="desk" style="font-size:13px;color:var(--text-muted);margin-right:4px">Na sala:</span>' +
+    ids.map(id => {
+      const u = byId[id];
+      const count = GAMES.filter(g => g[1].includes(id)).length;
+      return `<div class="chip"><span class="av" style="background:${u.color}">${u.initial}</span>
+        <span class="chip-txt"><span class="chip-name">${esc(u.name)}</span>
+        <span class="chip-sub"><span class="desk mono">${u.steamid} · </span>${count} coop</span></span>
+        <button type="button" class="rm" data-act="remove" data-id="${id}" aria-label="Remover ${esc(u.name)}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    }).join("");
+
+  if (!n) {
+    $("content").innerHTML = `<section class="empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6F7B87" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6M14 11h6"/></svg>
+      <h2>Comece pelo seu SteamID</h2>
+      <p>Digite o SteamID no topo. Vamos listar todos os jogos da biblioteca com Co-op online. Depois, adicione os amigos para ver o que vocês podem jogar juntos.</p></section>`;
+    return;
+  }
+
+  const summary = n === 1
+    ? `${union.length} jogos com Co-op online na biblioteca de ${esc(byId[ids[0]].name)}.`
+    : onlyCommon ? `Mostrando ${common.length} jogos que todos os ${n} jogadores têm.`
+    : `${union.length} jogos no total · ${common.length} em comum entre os ${n} jogadores.`;
+
+  const filter = n >= 2
+    ? `<div class="seg-wrap"><div class="seg" role="group" aria-label="Filtrar jogos">
+        <button type="button" data-act="all" aria-pressed="${!onlyCommon}">Todos (${union.length})</button>
+        <button type="button" data-act="common" aria-pressed="${onlyCommon}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+          <span><span class="desk">Somente em comum</span><span class="mob">Em comum</span> (${common.length})</span></button></div></div>`
+    : `<p class="hint">Adicione outro SteamID no topo para comparar.</p>`;
+
+  const cards = list.map(x => {
+    const name = x.g[0];
+    const ini = name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    const h = (x.i * 47) % 360;
+    const all = n >= 2 && x.own.length === n;
+    return `<article class="card">
+      <div class="cover" style="background:linear-gradient(135deg,hsl(${h} 32% 24%),hsl(${(h + 40) % 360} 28% 16%))">
+        <span class="cover-ini">${ini}</span>${all ? '<span class="badge">Todos têm</span>' : ""}</div>
+      <div class="card-body"><h3 class="card-title">${esc(name)}</h3>
+        <div class="card-foot"><div class="owners">${x.own.map(id => `<span class="av" title="${esc(byId[id].name)}" style="background:${byId[id].color}">${byId[id].initial}</span>`).join("")}</div>
+        <span class="own-lbl">${n >= 2 ? x.own.length + " de " + n : "na biblioteca"}</span></div></div></article>`;
+  }).join("");
+
+  $("content").innerHTML = `<section style="display:flex;flex-direction:column;gap:20px">
+    <div class="top"><div><h1 class="title">Jogos coop online</h1><p class="summary" aria-live="polite">${summary}</p></div>${filter}</div>
+    ${list.length ? `<div class="grid">${cards}</div>` : '<div class="empty" style="padding:48px 20px">Nenhum jogo coop online em comum entre todos os jogadores.</div>'}
+  </section>`;
+}
+render();
+</script>
+</body>
+</html>
