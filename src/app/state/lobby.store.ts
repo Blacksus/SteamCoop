@@ -40,6 +40,9 @@ export class LobbyStore {
 
   private readonly _players = signal<Player[]>([]);
   readonly players = this._players.asReadonly();
+  /** Players set aside in "No lobby": kept for display, but treated as if removed. */
+  private readonly _benched = signal<Player[]>([]);
+  readonly benched = this._benched.asReadonly();
   readonly filter = signal<GamesFilter>('all');
 
   /** Players that count for comparisons (public library, loaded). */
@@ -59,7 +62,9 @@ export class LobbyStore {
   /** steamid -> number of coop games found so far. */
   readonly coopCounts = computed(() => {
     const coop = this.coopCache.results();
-    return new Map(this._players().map((p) => [p.steamid, coopCount(p, coop)]));
+    return new Map(
+      [...this._players(), ...this._benched()].map((p) => [p.steamid, coopCount(p, coop)]),
+    );
   });
 
   private readonly wantedAppids = computed(() => appidsByOwnerCount(this.validPlayers()));
@@ -108,6 +113,8 @@ export class LobbyStore {
     if (this.has(steamid)) return MESSAGES.duplicate;
     if (this._players().length >= MAX_PLAYERS) return MESSAGES.full;
 
+    // A benched player counts as removed, so adding them again replaces the benched entry.
+    this._benched.update((benched) => benched.filter((p) => p.steamid !== steamid));
     this._players.update((players) => [
       ...players,
       {
@@ -131,18 +138,43 @@ export class LobbyStore {
     }
   }
 
+  /** Moves a player from the room to "No lobby", where they no longer count for anything. */
+  benchPlayer(steamid: string): void {
+    const player = this._players().find((p) => p.steamid === steamid);
+    if (!player) return;
+    this._players.update((players) => players.filter((p) => p.steamid !== steamid));
+    this._benched.update((benched) => [...benched, player]);
+  }
+
+  /** Brings a benched player back to the room. Resolves to an error message, or null on success. */
+  restorePlayer(steamid: string): string | null {
+    const player = this._benched().find((p) => p.steamid === steamid);
+    if (!player) return null;
+    if (this._players().length >= MAX_PLAYERS) return MESSAGES.full;
+    this._benched.update((benched) => benched.filter((p) => p.steamid !== steamid));
+    this._players.update((players) => {
+      // The color may have been taken by someone added while this player was benched.
+      const color = players.some((p) => p.color === player.color) ? nextColor(players) : player.color;
+      return [...players, { ...player, color }];
+    });
+    return null;
+  }
+
+  /** Deletes a player for good, from the room or from "No lobby". */
   removePlayer(steamid: string): void {
     this._players.update((players) => players.filter((p) => p.steamid !== steamid));
+    this._benched.update((benched) => benched.filter((p) => p.steamid !== steamid));
   }
 
   private has(steamid: string): boolean {
     return this._players().some((p) => p.steamid === steamid);
   }
 
-  /** Updates a player if it is still in the lobby (it may have been removed while loading). */
+  /** Updates a player wherever it is (it may have been benched or removed while loading). */
   private patch(steamid: string, changes: Partial<Player>): void {
-    this._players.update((players) =>
-      players.map((p) => (p.steamid === steamid ? { ...p, ...changes } : p)),
-    );
+    const apply = (players: Player[]) =>
+      players.map((p) => (p.steamid === steamid ? { ...p, ...changes } : p));
+    this._players.update(apply);
+    this._benched.update(apply);
   }
 }

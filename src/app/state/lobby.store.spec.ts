@@ -96,6 +96,47 @@ describe('LobbyStore', () => {
     expect(store.players().map((p) => p.color)).toEqual([2, 1]);
   });
 
+  it('benches players as if they had been removed', async () => {
+    await store.addPlayer(ID_A);
+    await store.addPlayer(ID_B);
+    await settle();
+    store.benchPlayer(ID_A);
+
+    expect(store.players().map((p) => p.steamid)).toEqual([ID_B]);
+    expect(store.benched().map((p) => p.steamid)).toEqual([ID_A]);
+    expect(store.canCompare()).toBe(false);
+    expect(store.comparison().union.map((g) => g.appid)).toEqual([620]);
+  });
+
+  it('restores benched players, reassigning a taken color', async () => {
+    await store.addPlayer(ID_A);
+    store.benchPlayer(ID_A);
+    await store.addPlayer(ID_B);
+    expect(store.restorePlayer(ID_A)).toBeNull();
+
+    expect(store.benched()).toEqual([]);
+    expect(store.players().map((p) => [p.steamid, p.color])).toEqual([
+      [ID_B, 1],
+      [ID_A, 2],
+    ]);
+  });
+
+  it('moves a benched player back to the room when added again', async () => {
+    await store.addPlayer(ID_A);
+    store.benchPlayer(ID_A);
+    expect(await store.addPlayer(ID_A)).toBeNull();
+    expect(store.benched()).toEqual([]);
+    expect(store.players().map((p) => p.steamid)).toEqual([ID_A]);
+  });
+
+  it('deletes benched players for good', async () => {
+    await store.addPlayer(ID_A);
+    store.benchPlayer(ID_A);
+    store.removePlayer(ID_A);
+    expect(store.benched()).toEqual([]);
+    expect(store.players()).toEqual([]);
+  });
+
   it('checks coop status and derives union, common and filtered games', async () => {
     await store.addPlayer(ID_A);
     await store.addPlayer(ID_B);

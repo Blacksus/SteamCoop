@@ -71,7 +71,46 @@
                 }
               </span>
             </span>
-            <button type="button" class="remove" [attr.aria-label]="'Remover ' + player.name" (click)="store.removePlayer(player.steamid)">
+            <button type="button" class="remove" [attr.aria-label]="'Mover ' + player.name + ' para o lobby'" title="Mover para o lobby" (click)="store.benchPlayer(player.steamid)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (store.benched().length) {
+    <div class="wrap chips benched">
+      <span id="benched-label" class="chips-label">No lobby:</span>
+      <ul class="chip-list" aria-labelledby="benched-label">
+        @for (player of store.benched(); track player.steamid) {
+          <li class="chip">
+            <app-avatar [player]="player" [size]="32" [decorative]="true" />
+            <span class="chip-text">
+              <span class="chip-name">{{ player.name }}</span>
+              <span class="chip-sub">
+                @switch (player.status) {
+                  @case ('loading') {
+                    <span class="status"><span class="spinner small" aria-hidden="true"></span>carregando…</span>
+                  }
+                  @case ('private') {
+                    <span class="status">Biblioteca privada</span>
+                  }
+                  @default {
+                    {{ store.coopCounts().get(player.steamid) ?? 0 }} coop
+                  }
+                }
+              </span>
+            </span>
+            <button type="button" class="remove" [attr.aria-label]="'Voltar ' + player.name + ' para a sala'" title="Voltar para a sala" (click)="restore(player.steamid)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+            <button type="button" class="remove" [attr.aria-label]="'Excluir ' + player.name" title="Excluir" (click)="store.removePlayer(player.steamid)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>

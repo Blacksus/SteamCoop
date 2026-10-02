@@ -150,6 +150,21 @@ input {
   }
 }
 
+.benched .chip {
+  background: transparent;
+  border-style: dashed;
+  gap: 4px;
+
+  app-avatar {
+    opacity: 0.55;
+    margin-right: 6px;
+  }
+
+  .chip-text {
+    margin-right: 6px;
+  }
+}
+
 .chip-text {
   display: flex;
   flex-direction: column;

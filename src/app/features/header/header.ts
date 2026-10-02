@@ -22,6 +22,10 @@ export class Header {
     this.error.set('');
   }
 
+  protected restore(steamid: string): void {
+    this.error.set(this.store.restorePlayer(steamid) ?? '');
+  }
+
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const value = this.query();
