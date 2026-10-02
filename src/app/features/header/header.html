@@ -1,0 +1,85 @@
+<header class="header">
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="7" width="20" height="12" rx="4" />
+        <path d="M7 11v4M5 13h4" />
+        <circle cx="16" cy="12" r="1" />
+        <circle cx="18" cy="14.5" r="1" />
+      </svg>
+      Coop Lobby
+    </div>
+
+    <form class="add" novalidate (submit)="submit($event)">
+      <label for="steamid">
+        Adicionar jogador<span class="only-desktop"> — SteamID64 ou URL do perfil</span><span class="only-mobile"> (SteamID ou URL)</span>
+      </label>
+      <div class="row">
+        <input
+          id="steamid"
+          type="text"
+          placeholder="76561198000000000"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="steamid-error"
+          [attr.aria-invalid]="error() ? 'true' : null"
+          [value]="query()"
+          (input)="onInput($event)"
+        />
+        <button class="add-btn" type="submit" [attr.aria-busy]="pending() > 0 ? 'true' : null">
+          @if (pending() > 0) {
+            <span class="spinner" aria-hidden="true"></span>
+          } @else {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          }
+          <span class="add-label">Adicionar</span>
+        </button>
+      </div>
+      <p id="steamid-error" class="error" role="alert">{{ error() }}</p>
+    </form>
+  </div>
+
+  @if (store.players().length) {
+    <div class="wrap chips">
+      <span id="chips-label" class="chips-label only-desktop">Na sala:</span>
+      <ul class="chip-list" aria-labelledby="chips-label">
+        @for (player of store.players(); track player.steamid) {
+          <li class="chip" [class.is-private]="player.status === 'private'">
+            <app-avatar [player]="player" [size]="32" [decorative]="true" />
+            <span class="chip-text">
+              <span class="chip-name">{{ player.name }}</span>
+              <span class="chip-sub">
+                <span class="only-desktop mono">{{ player.steamid }} · </span>
+                @switch (player.status) {
+                  @case ('loading') {
+                    <span class="status"><span class="spinner small" aria-hidden="true"></span>carregando…</span>
+                  }
+                  @case ('private') {
+                    <span class="status warn">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                      </svg>
+                      Biblioteca privada
+                    </span>
+                  }
+                  @default {
+                    {{ store.coopCounts().get(player.steamid) ?? 0 }} coop
+                  }
+                }
+              </span>
+            </span>
+            <button type="button" class="remove" [attr.aria-label]="'Remover ' + player.name" (click)="store.removePlayer(player.steamid)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</header>

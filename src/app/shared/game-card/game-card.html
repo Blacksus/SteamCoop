@@ -1,0 +1,34 @@
+<a class="card" [href]="storeUrl()" target="_blank" rel="noopener noreferrer">
+  <div class="cover" [style.background]="gradient()">
+    @if (!coverLoaded()) {
+      <span class="cover-initials" aria-hidden="true">{{ initials() }}</span>
+    }
+    @if (!coverFailed()) {
+      <img
+        class="cover-img"
+        [class.is-loaded]="coverLoaded()"
+        [src]="coverUrl()"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        (load)="coverLoaded.set(true)"
+        (error)="coverFailed.set(true)"
+      />
+    }
+    @if (everyone()) {
+      <span class="badge">Todos têm</span>
+    }
+  </div>
+  <div class="body">
+    <h3 class="title">{{ game().name }}</h3>
+    <div class="foot">
+      <span class="owners">
+        @for (owner of owners(); track owner.steamid) {
+          <app-avatar [player]="owner" [size]="22" />
+        }
+      </span>
+      <span class="owners-label">{{ ownersLabel() }}</span>
+    </div>
+  </div>
+  <span class="sr-only">(abre a loja Steam em nova aba)</span>
+</a>

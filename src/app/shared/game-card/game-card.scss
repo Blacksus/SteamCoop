@@ -1,0 +1,143 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+
+  &:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+
+    .title {
+      color: var(--accent-hover);
+    }
+  }
+}
+
+.cover {
+  position: relative;
+  height: 104px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.cover-initials {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  color: rgb(255 255 255 / 0.22);
+}
+
+.cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  &.is-loaded {
+    opacity: 1;
+  }
+}
+
+.badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+.body {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: color 0.15s;
+}
+
+.foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.owners-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .cover {
+    height: 72px;
+  }
+
+  .cover-initials {
+    left: 10px;
+    bottom: 6px;
+    font-size: 24px;
+  }
+
+  .badge {
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .body {
+    padding: 10px 10px 12px;
+  }
+
+  .title {
+    font-size: 14px;
+  }
+}

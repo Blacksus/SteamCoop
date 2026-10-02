@@ -1,0 +1,80 @@
+@if (store.players().length === 0) {
+  <section class="empty">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <path d="M17 8v6M14 11h6" />
+    </svg>
+    <h2>Comece pelo seu SteamID</h2>
+    <p>
+      Digite o SteamID no topo. Vamos listar todos os jogos da biblioteca com Co-op online. Depois,
+      adicione os amigos para ver o que vocês podem jogar juntos.
+    </p>
+  </section>
+} @else {
+  <section class="games" aria-labelledby="games-title">
+    <div class="top">
+      <div>
+        <h1 id="games-title" class="title">Jogos coop online</h1>
+        <p class="summary" aria-live="polite">{{ summary() }}</p>
+      </div>
+      @if (store.canCompare()) {
+        <app-segmented-control
+          class="filter"
+          label="Filtrar jogos"
+          [options]="filterOptions()"
+          [(value)]="store.filter"
+        />
+      } @else if (validCount() === 1) {
+        <p class="hint">Adicione outro SteamID no topo para comparar.</p>
+      }
+    </div>
+
+    @if (store.checking()) {
+      <div class="progress">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Verificando quais jogos têm Co-op online… {{ progress().done }} de {{ progress().total }}</span>
+        <span
+          class="progress-bar"
+          role="progressbar"
+          aria-label="Jogos verificados"
+          [attr.aria-valuenow]="progress().done"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="progress().total"
+        >
+          <span [style.width.%]="progress().percent"></span>
+        </span>
+      </div>
+    }
+
+    @if (onlyPrivate()) {
+      <div class="empty compact">
+        Nenhuma biblioteca pública na sala. Na Steam, os detalhes de jogos do perfil precisam estar
+        como públicos para a gente conseguir ler.
+      </div>
+    } @else if (cards().length === 0 && !busy()) {
+      <div class="empty compact">
+        @if (showingCommon()) {
+          Nenhum jogo coop online em comum entre todos os jogadores.
+        } @else {
+          Nenhum jogo com Co-op online encontrado na biblioteca.
+        }
+      </div>
+    } @else {
+      <ul class="grid" [attr.aria-busy]="busy() ? 'true' : null">
+        @for (card of cards(); track card.game.appid) {
+          <li>
+            <app-game-card [game]="card.game" [owners]="card.owners" [totalPlayers]="validCount()" />
+          </li>
+        }
+        @for (i of skeletons(); track i) {
+          <li class="skeleton" aria-hidden="true">
+            <span class="skeleton-cover"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line short"></span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
