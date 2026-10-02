@@ -7,6 +7,7 @@ Feito em poucas horas com Claude Code
 
 1. Instale o Node LTS e a Vercel CLI (`npm i -g vercel`).
 2. Crie um arquivo `.env` com a chave `STEAM_API_KEY`.
+3. Execute o projeto com `vercel dev`
 
 ## Conteúdo
 
