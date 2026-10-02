@@ -1,6 +1,7 @@
 # Coop Lobby
 
 Compare os jogos Co-op online da Steam entre amigos e veja o que todos têm em comum.
+Feito em poucas horas com Claude Code
 
 ## Começar no Claude Code
 
