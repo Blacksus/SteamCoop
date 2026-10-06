@@ -47,6 +47,14 @@ describe('LobbyStore', () => {
     store = TestBed.inject(LobbyStore);
   });
 
+  /** Simulates reloading the page: a new store reading what the previous one saved. */
+  function revisit(): void {
+    TestBed.tick();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: SteamApiService, useValue: api }] });
+    store = TestBed.inject(LobbyStore);
+  }
+
   async function settle(): Promise<void> {
     TestBed.tick();
     const cache = TestBed.inject(CoopCache);
@@ -112,7 +120,7 @@ describe('LobbyStore', () => {
     await store.addPlayer(ID_A);
     store.benchPlayer(ID_A);
     await store.addPlayer(ID_B);
-    expect(store.restorePlayer(ID_A)).toBeNull();
+    expect(await store.restorePlayer(ID_A)).toBeNull();
 
     expect(store.benched()).toEqual([]);
     expect(store.players().map((p) => [p.steamid, p.color])).toEqual([
@@ -135,6 +143,47 @@ describe('LobbyStore', () => {
     store.removePlayer(ID_A);
     expect(store.benched()).toEqual([]);
     expect(store.players()).toEqual([]);
+  });
+
+  it('puts every previously added player in "No lobby" on the next visit', async () => {
+    await store.addPlayer(ID_A);
+    await store.addPlayer(ID_B);
+    store.benchPlayer(ID_B);
+    revisit();
+
+    expect(store.players()).toEqual([]);
+    expect(store.benched().map((p) => [p.steamid, p.name, p.status])).toEqual([
+      [ID_A, 'Player 0', 'cached'],
+      [ID_B, 'Player 1', 'cached'],
+    ]);
+  });
+
+  it('forgets deleted players', async () => {
+    await store.addPlayer(ID_A);
+    await store.addPlayer(ID_B);
+    store.removePlayer(ID_A);
+    revisit();
+    expect(store.benched().map((p) => p.steamid)).toEqual([ID_B]);
+  });
+
+  it('fetches the library when restoring a cached player', async () => {
+    await store.addPlayer(ID_A);
+    revisit();
+    api.ownedGames.mockClear();
+
+    expect(await store.restorePlayer(ID_A)).toBeNull();
+    expect(api.ownedGames).toHaveBeenCalledWith(ID_A);
+    expect(store.players().map((p) => [p.steamid, p.status, p.games.length])).toEqual([[ID_A, 'ready', 3]]);
+  });
+
+  it('keeps a cached player in "No lobby" when Steam fails on restore', async () => {
+    await store.addPlayer(ID_A);
+    revisit();
+    api.ownedGames.mockRejectedValueOnce(new HttpErrorResponse({ status: 502 }));
+
+    expect(await store.restorePlayer(ID_A)).toBe(MESSAGES.steamDown);
+    expect(store.players()).toEqual([]);
+    expect(store.benched().map((p) => p.status)).toEqual(['cached']);
   });
 
   it('checks coop status and derives union, common and filtered games', async () => {

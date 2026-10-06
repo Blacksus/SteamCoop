@@ -3,8 +3,11 @@ export interface Game {
   name: string;
 }
 
-/** `loading`: library being fetched. `private`: profile or library hidden, left out of comparisons. */
-export type PlayerStatus = 'loading' | 'ready' | 'private';
+/**
+ * `loading`: library being fetched. `private`: profile or library hidden, left out of comparisons.
+ * `cached`: remembered from a previous visit, library not fetched yet.
+ */
+export type PlayerStatus = 'loading' | 'ready' | 'private' | 'cached';
 
 export interface Player {
   steamid: string;

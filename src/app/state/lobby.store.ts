@@ -33,6 +33,39 @@ function errorMessage(err: unknown): string {
   }
 }
 
+export const KNOWN_PLAYERS_STORAGE_KEY = 'known-players-v1';
+
+/** Profile data remembered across visits; libraries are fetched again when needed. */
+type KnownPlayer = Pick<Player, 'steamid' | 'name' | 'avatar'>;
+
+function loadKnownPlayers(): Player[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(KNOWN_PLAYERS_STORAGE_KEY) ?? '[]') as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((p): p is KnownPlayer => typeof p?.steamid === 'string' && typeof p?.name === 'string')
+      .map((p, i) => ({
+        steamid: p.steamid,
+        name: p.name,
+        avatar: typeof p.avatar === 'string' ? p.avatar : '',
+        color: (i % MAX_PLAYERS) + 1,
+        status: 'cached',
+        games: [],
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function saveKnownPlayers(players: readonly Player[]): void {
+  const known: KnownPlayer[] = players.map(({ steamid, name, avatar }) => ({ steamid, name, avatar }));
+  try {
+    localStorage.setItem(KNOWN_PLAYERS_STORAGE_KEY, JSON.stringify(known));
+  } catch {
+    // Storage full or blocked: players just won't be remembered next time.
+  }
+}
+
 function nextColor(players: readonly Player[]): number {
   const used = new Set(players.map((p) => p.color));
   for (let color = 1; color <= MAX_PLAYERS; color++) if (!used.has(color)) return color;
@@ -47,7 +80,7 @@ export class LobbyStore {
   private readonly _players = signal<Player[]>([]);
   readonly players = this._players.asReadonly();
   /** Players set aside in "No lobby": kept for display, but treated as if removed. */
-  private readonly _benched = signal<Player[]>([]);
+  private readonly _benched = signal<Player[]>(loadKnownPlayers());
   readonly benched = this._benched.asReadonly();
   readonly filter = signal<GamesFilter>('all');
   readonly mode = signal<GameMode>('all');
@@ -100,6 +133,8 @@ export class LobbyStore {
       const appids = this.wantedAppids();
       untracked(() => this.coopCache.sync(appids));
     });
+    // Remember everyone in the room or in "No lobby"; deleted players are forgotten.
+    effect(() => saveKnownPlayers([...this._players(), ...this._benched()]));
   }
 
   /** Adds a player from a SteamID64, profile URL or vanity name. Resolves to an error message, or null on success. */
@@ -159,18 +194,40 @@ export class LobbyStore {
     this._benched.update((benched) => [...benched, player]);
   }
 
-  /** Brings a benched player back to the room. Resolves to an error message, or null on success. */
-  restorePlayer(steamid: string): string | null {
+  /**
+   * Brings a benched player back to the room, fetching their library if it was only cached.
+   * Resolves to an error message, or null on success.
+   */
+  async restorePlayer(steamid: string): Promise<string | null> {
     const player = this._benched().find((p) => p.steamid === steamid);
     if (!player) return null;
     if (this._players().length >= MAX_PLAYERS) return MESSAGES.full;
+    const cached = player.status === 'cached';
     this._benched.update((benched) => benched.filter((p) => p.steamid !== steamid));
     this._players.update((players) => {
       // The color may have been taken by someone added while this player was benched.
       const color = players.some((p) => p.color === player.color) ? nextColor(players) : player.color;
-      return [...players, { ...player, color }];
+      return [...players, { ...player, color, status: cached ? 'loading' : player.status }];
     });
-    return null;
+    if (!cached) return null;
+
+    try {
+      const [summary, owned] = await Promise.all([
+        this.api.player(steamid),
+        this.api.ownedGames(steamid),
+      ]);
+      this.patch(steamid, {
+        name: summary.name,
+        avatar: summary.avatar,
+        status: !summary.isPublic || owned.private ? 'private' : 'ready',
+        games: owned.games,
+      });
+      return null;
+    } catch {
+      this.benchPlayer(steamid);
+      this.patch(steamid, { status: 'cached' });
+      return MESSAGES.steamDown;
+    }
   }
 
   /** Deletes a player for good, from the room or from "No lobby". */

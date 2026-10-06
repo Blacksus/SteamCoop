@@ -99,6 +99,9 @@
                   @case ('private') {
                     <span class="status">Biblioteca privada</span>
                   }
+                  @case ('cached') {
+                    <span class="status">da última visita</span>
+                  }
                   @default {
                     {{ store.gameCounts().get(player.steamid)?.coop ?? 0 }} coop · {{ store.gameCounts().get(player.steamid)?.vs ?? 0 }} PvP
                   }
