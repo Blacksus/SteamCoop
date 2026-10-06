@@ -30,7 +30,7 @@ O usuário digita SteamIDs no header. Para cada jogador adicionado, o app busca 
 
 ## Lista de jogos
 
-- Filtro de modo **Coop (N) / PvP (N) / Ambos (N)**, padrão **Coop**: aparece com 1+ jogador válido. As contagens seguem o filtro "em comum" quando ele está ligado.
+- Filtro de modo **Tanto faz (N) / Coop (N) / PvP (N)**, padrão **Tanto faz** (coop ou PvP): aparece com 1+ jogador válido. As contagens seguem o filtro "em comum" quando ele está ligado.
 - Título conforme o modo: "Jogos coop online", "Jogos PvP online" ou "Jogos multiplayer online", + frase de resumo:
   - 1 jogador: "N jogos com <Co-op online | PvP online | Co-op ou PvP online> na biblioteca de <nome>."
   - 2+: "N jogos no total · M em comum entre os K jogadores."

@@ -87,9 +87,9 @@ export class Games {
       return (this.showingCommon() ? narrowed.common : narrowed.union).length;
     };
     return [
+      { value: 'all', label: 'Tanto faz', count: count('all') },
       { value: 'coop', label: 'Coop', count: count('coop') },
       { value: 'vs', label: 'PvP', count: count('vs') },
-      { value: 'all', label: 'Ambos', count: count('all') },
     ];
   });
 

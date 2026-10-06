@@ -50,7 +50,7 @@ export class LobbyStore {
   private readonly _benched = signal<Player[]>([]);
   readonly benched = this._benched.asReadonly();
   readonly filter = signal<GamesFilter>('all');
-  readonly mode = signal<GameMode>('coop');
+  readonly mode = signal<GameMode>('all');
 
   /** Players that count for comparisons (public library, loaded). */
   readonly validPlayers = computed(() => this._players().filter((p) => p.status === 'ready'));

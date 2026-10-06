@@ -141,6 +141,7 @@ describe('LobbyStore', () => {
     await store.addPlayer(ID_A);
     await store.addPlayer(ID_B);
     await settle();
+    store.mode.set('coop');
 
     expect(store.modeComparison().union.map((g) => g.appid)).toEqual([620, 548430]);
     expect(store.modeComparison().common.map((g) => g.appid)).toEqual([620]);
@@ -153,25 +154,23 @@ describe('LobbyStore', () => {
     expect(store.visibleGames().map((g) => g.appid)).toEqual([620]);
   });
 
-  it('narrows the games to the selected mode, coop by default', async () => {
+  it('narrows the games to the selected mode, both modes by default', async () => {
     await store.addPlayer(ID_A);
     await store.addPlayer(ID_B);
     await settle();
 
-    expect(store.mode()).toBe('coop');
+    expect(store.mode()).toBe('all');
+    expect(store.visibleGames().map((g) => g.appid)).toEqual([620, 548430, 99]);
     store.mode.set('vs');
     expect(store.visibleGames().map((g) => g.appid)).toEqual([620, 99]);
     store.filter.set('common');
     expect(store.visibleGames().map((g) => g.appid)).toEqual([620]);
-    store.mode.set('all');
-    store.filter.set('all');
-    expect(store.visibleGames().map((g) => g.appid)).toEqual([620, 548430, 99]);
   });
 
   it('ignores the common filter with fewer than two valid players', async () => {
     await store.addPlayer(ID_A);
     await settle();
     store.filter.set('common');
-    expect(store.visibleGames()).toHaveLength(2);
+    expect(store.visibleGames()).toHaveLength(3);
   });
 });
