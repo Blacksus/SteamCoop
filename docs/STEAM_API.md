@@ -39,7 +39,7 @@ Opção B: `vercel dev --listen 3000` em um terminal (só para as funções) e `
 | `GET /api/resolve?input=` | aceita SteamID64, URL `/profiles/`, URL `/id/` ou vanity → `{ steamid }` | `s-maxage=86400` |
 | `GET /api/player?steamid=` | `{ steamid, name, avatar, isPublic }` | `s-maxage=3600` |
 | `GET /api/owned-games?steamid=` | `{ steamid, private: boolean, games: [{ appid, name }] }` | `s-maxage=600` |
-| `GET /api/coop?appid=` | `{ appid, coop: boolean }`, um appid por chamada (decisão do spike: não existe consulta em lote) | `s-maxage=604800, stale-while-revalidate=86400` |
+| `GET /api/categories?appid=` | `{ appid, coop: boolean, vs: boolean }` (categorias 38 e 36), um appid por chamada (decisão do spike: não existe consulta em lote) | `s-maxage=604800, stale-while-revalidate=86400` |
 
 - Validar entradas (steamid com 17 dígitos; appids numéricos; limitar tamanho do lote).
 - Respostas de erro no formato `{ error: "code", message }` com status adequado (400, 404, 502).
@@ -68,7 +68,7 @@ Opção B: `vercel dev --listen 3000` em um terminal (só para as funções) e `
 
 ## Descobrir se um jogo é coop (categoria 38)
 
-> **Decisão:** não há consulta em lote viável. Usamos o método 2 (um appid por chamada em `/api/coop`) com cache por jogo: `localStorage` no navegador + CDN da Vercel. Fila no frontend com concorrência baixa (3 a 4); 429 ou falha não são cacheados como "não coop" e voltam para a fila com espera crescente. Sem Redis por enquanto; reavaliar se o limite de taxa incomodar.
+> **Decisão:** não há consulta em lote viável. Usamos o método 2 (um appid por chamada em `/api/categories`) com cache por jogo: `localStorage` no navegador + CDN da Vercel. Fila no frontend com concorrência baixa (3 a 4); 429 ou falha não são cacheados como "não coop" e voltam para a fila com espera crescente. Sem Redis por enquanto; reavaliar se o limite de taxa incomodar.
 
 `GetOwnedGames` não traz categorias. Esta é a parte mais cara: uma biblioteca pode ter centenas de jogos.
 
@@ -78,7 +78,7 @@ Opção B: `vercel dev --listen 3000` em um terminal (só para as funções) e `
 Seja qual for o método, use cache em camadas. Categoria de jogo é dado público e quase nunca muda:
 
 1. **Navegador:** `localStorage` com `appid → isCoop` e data de verificação (validade de ~30 dias). Antes de chamar a API, filtrar o que já está em cache.
-2. **CDN da Vercel:** `Cache-Control: s-maxage=604800, stale-while-revalidate=86400` em `/api/coop-filter`. Ordenar os appids do lote para aumentar acertos de cache.
+2. **CDN da Vercel:** `Cache-Control: s-maxage=604800, stale-while-revalidate=86400` em `/api/categories`. Ordenar os appids do lote para aumentar acertos de cache.
 3. **Lotes no frontend:** dividir em lotes e mostrar os cards conforme chegam.
 4. **Timeout:** respeitar o tempo máximo das funções da Vercel; se o lote não terminar, devolver em `checked` só o que foi verificado, e o frontend pede o resto.
 

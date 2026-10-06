@@ -28,3 +28,11 @@ export interface OwnedGames {
   private: boolean;
   games: Game[];
 }
+
+/** Store categories the app cares about for one game. */
+export interface GameCategories {
+  /** Online Co-op (category 38). */
+  coop: boolean;
+  /** Online PvP (category 36). */
+  vs: boolean;
+}

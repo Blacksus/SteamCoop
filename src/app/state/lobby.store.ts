@@ -2,7 +2,13 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { CoopCache } from '../core/coop-cache';
 import { Player } from '../core/models';
 import { SteamApiService, httpStatus } from '../core/steam-api.service';
-import { appidsByOwnerCount, compareLibraries, coopCount } from './compare';
+import {
+  GameMode,
+  appidsByOwnerCount,
+  categoryCounts,
+  compareLibraries,
+  filterByMode,
+} from './compare';
 
 export type GamesFilter = 'all' | 'common';
 
@@ -44,6 +50,7 @@ export class LobbyStore {
   private readonly _benched = signal<Player[]>([]);
   readonly benched = this._benched.asReadonly();
   readonly filter = signal<GamesFilter>('all');
+  readonly mode = signal<GameMode>('coop');
 
   /** Players that count for comparisons (public library, loaded). */
   readonly validPlayers = computed(() => this._players().filter((p) => p.status === 'ready'));
@@ -53,17 +60,23 @@ export class LobbyStore {
     compareLibraries(this.validPlayers(), this.coopCache.results()),
   );
 
+  /** `comparison` narrowed to the selected mode. */
+  readonly modeComparison = computed(() => filterByMode(this.comparison(), this.mode()));
+
   readonly visibleGames = computed(() =>
     this.canCompare() && this.filter() === 'common'
-      ? this.comparison().common
-      : this.comparison().union,
+      ? this.modeComparison().common
+      : this.modeComparison().union,
   );
 
-  /** steamid -> number of coop games found so far. */
-  readonly coopCounts = computed(() => {
-    const coop = this.coopCache.results();
+  /** steamid -> number of coop and PvP games found so far. */
+  readonly gameCounts = computed(() => {
+    const categories = this.coopCache.results();
     return new Map(
-      [...this._players(), ...this._benched()].map((p) => [p.steamid, coopCount(p, coop)]),
+      [...this._players(), ...this._benched()].map((p) => [
+        p.steamid,
+        categoryCounts(p, categories),
+      ]),
     );
   });
 

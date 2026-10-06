@@ -21,6 +21,14 @@
   </div>
   <div class="body">
     <h3 class="title">{{ game().name }}</h3>
+    <span class="modes">
+      @if (game().coop) {
+        <span class="mode">Coop</span>
+      }
+      @if (game().vs) {
+        <span class="mode">PvP</span>
+      }
+    </span>
     <div class="foot">
       <span class="owners">
         @for (owner of owners(); track owner.steamid) {

@@ -1,5 +1,11 @@
-import { Game, Player } from '../core/models';
-import { appidsByOwnerCount, compareLibraries, coopCount } from './compare';
+import { Game, GameCategories, Player } from '../core/models';
+import {
+  appidsByOwnerCount,
+  categoryCounts,
+  compareLibraries,
+  filterByMode,
+  matchesMode,
+} from './compare';
 
 function player(steamid: string, games: Game[]): Player {
   return { steamid, name: steamid, avatar: '', color: 1, status: 'ready', games };
@@ -11,14 +17,18 @@ const valheim = { appid: 892970, name: 'Valheim' };
 const arvore = { appid: 1, name: 'Árvore Co-op' };
 const bola = { appid: 2, name: 'Bola Co-op' };
 const solo = { appid: 99, name: 'Solo Game' };
+const cs = { appid: 730, name: 'Counter-Strike 2' };
 
-const coop = new Map<number, boolean>([
-  [portal.appid, true],
-  [deepRock.appid, true],
-  [valheim.appid, true],
-  [arvore.appid, true],
-  [bola.appid, true],
-  [solo.appid, false],
+const COOP: GameCategories = { coop: true, vs: false };
+
+const coop = new Map<number, GameCategories>([
+  [portal.appid, COOP],
+  [deepRock.appid, { coop: true, vs: true }],
+  [valheim.appid, COOP],
+  [arvore.appid, COOP],
+  [bola.appid, COOP],
+  [solo.appid, { coop: false, vs: false }],
+  [cs.appid, { coop: false, vs: true }],
 ]);
 
 describe('compareLibraries', () => {
@@ -26,10 +36,29 @@ describe('compareLibraries', () => {
     expect(compareLibraries([], coop)).toEqual({ union: [], common: [] });
   });
 
-  it('keeps only coop games, leaving out non-coop and unknown appids', () => {
+  it('keeps coop and PvP games, leaving out other games and unknown appids', () => {
     const unknown = { appid: 12345, name: 'Unknown' };
-    const result = compareLibraries([player('a', [portal, solo, unknown])], coop);
-    expect(result.union.map((g) => g.appid)).toEqual([portal.appid]);
+    const result = compareLibraries([player('a', [portal, cs, deepRock, solo, unknown])], coop);
+    expect(result.union.map((g) => [g.appid, g.coop, g.vs])).toEqual([
+      [cs.appid, false, true],
+      [deepRock.appid, true, true],
+      [portal.appid, true, false],
+    ]);
+  });
+
+  it('finds common games of each mode, with a game able to be both', () => {
+    const result = compareLibraries(
+      [player('a', [portal, deepRock, cs]), player('b', [portal, deepRock, cs, valheim])],
+      coop,
+    );
+    expect(result.common.filter((g) => g.coop).map((g) => g.appid)).toEqual([
+      deepRock.appid,
+      portal.appid,
+    ]);
+    expect(result.common.filter((g) => g.vs).map((g) => g.appid)).toEqual([
+      cs.appid,
+      deepRock.appid,
+    ]);
   });
 
   it('with one player, every coop game is common', () => {
@@ -43,9 +72,9 @@ describe('compareLibraries', () => {
       coop,
     );
     expect(result.union).toEqual([
-      { appid: portal.appid, name: portal.name, owners: ['a', 'b', 'c'] },
-      { appid: deepRock.appid, name: deepRock.name, owners: ['a', 'c'] },
-      { appid: valheim.appid, name: valheim.name, owners: ['b'] },
+      { appid: portal.appid, name: portal.name, owners: ['a', 'b', 'c'], coop: true, vs: false },
+      { appid: deepRock.appid, name: deepRock.name, owners: ['a', 'c'], coop: true, vs: true },
+      { appid: valheim.appid, name: valheim.name, owners: ['b'], coop: true, vs: false },
     ]);
     expect(result.common.map((g) => g.appid)).toEqual([portal.appid]);
   });
@@ -75,9 +104,31 @@ describe('compareLibraries', () => {
   });
 });
 
-describe('coopCount', () => {
-  it('counts only games known to be coop', () => {
-    expect(coopCount(player('a', [portal, solo, { appid: 5, name: 'x' }]), coop)).toBe(1);
+describe('matchesMode', () => {
+  it('matches coop, PvP or either', () => {
+    const both = { coop: true, vs: true };
+    const pvp = { coop: false, vs: true };
+    expect([matchesMode(COOP, 'coop'), matchesMode(COOP, 'vs'), matchesMode(COOP, 'all')]).toEqual([true, false, true]);
+    expect([matchesMode(pvp, 'coop'), matchesMode(pvp, 'vs'), matchesMode(pvp, 'all')]).toEqual([false, true, true]);
+    expect([matchesMode(both, 'coop'), matchesMode(both, 'vs'), matchesMode(both, 'all')]).toEqual([true, true, true]);
+  });
+});
+
+describe('filterByMode', () => {
+  it('narrows union and common to one mode', () => {
+    const result = filterByMode(
+      compareLibraries([player('a', [portal, deepRock, cs]), player('b', [deepRock, cs])], coop),
+      'vs',
+    );
+    expect(result.union.map((g) => g.appid)).toEqual([cs.appid, deepRock.appid]);
+    expect(result.common.map((g) => g.appid)).toEqual([cs.appid, deepRock.appid]);
+  });
+});
+
+describe('categoryCounts', () => {
+  it('counts coop and PvP games, a game counting in both when it has both', () => {
+    const games = [portal, deepRock, deepRock, solo, cs, { appid: 5, name: 'x' }];
+    expect(categoryCounts(player('a', games), coop)).toEqual({ coop: 2, vs: 2 });
   });
 });
 

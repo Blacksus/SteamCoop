@@ -66,7 +66,7 @@
                     </span>
                   }
                   @default {
-                    {{ store.coopCounts().get(player.steamid) ?? 0 }} coop
+                    {{ store.gameCounts().get(player.steamid)?.coop ?? 0 }} coop · {{ store.gameCounts().get(player.steamid)?.vs ?? 0 }} PvP
                   }
                 }
               </span>
@@ -100,7 +100,7 @@
                     <span class="status">Biblioteca privada</span>
                   }
                   @default {
-                    {{ store.coopCounts().get(player.steamid) ?? 0 }} coop
+                    {{ store.gameCounts().get(player.steamid)?.coop ?? 0 }} coop · {{ store.gameCounts().get(player.steamid)?.vs ?? 0 }} PvP
                   }
                 }
               </span>

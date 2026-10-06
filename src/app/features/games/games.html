@@ -7,7 +7,7 @@
     </svg>
     <h2>Comece pelo seu SteamID</h2>
     <p>
-      Digite o SteamID no topo. Vamos listar todos os jogos da biblioteca com Co-op online. Depois,
+      Digite o SteamID no topo. Vamos listar todos os jogos da biblioteca com Co-op ou PvP online. Depois,
       adicione os amigos para ver o que vocês podem jogar juntos.
     </p>
   </section>
@@ -15,25 +15,35 @@
   <section class="games" aria-labelledby="games-title">
     <div class="top">
       <div>
-        <h1 id="games-title" class="title">Jogos coop online</h1>
+        <h1 id="games-title" class="title">{{ modeText().title }}</h1>
         <p class="summary" aria-live="polite">{{ summary() }}</p>
       </div>
-      @if (store.canCompare()) {
-        <app-segmented-control
-          class="filter"
-          label="Filtrar jogos"
-          [options]="filterOptions()"
-          [(value)]="store.filter"
-        />
-      } @else if (validCount() === 1) {
-        <p class="hint">Adicione outro SteamID no topo para comparar.</p>
+      @if (validCount() > 0) {
+        <div class="filters">
+          <app-segmented-control
+            class="filter"
+            label="Modo de jogo"
+            [options]="modeOptions()"
+            [(value)]="store.mode"
+          />
+          @if (store.canCompare()) {
+            <app-segmented-control
+              class="filter"
+              label="Filtrar jogos"
+              [options]="filterOptions()"
+              [(value)]="store.filter"
+            />
+          } @else {
+            <p class="hint">Adicione outro SteamID no topo para comparar.</p>
+          }
+        </div>
       }
     </div>
 
     @if (store.checking()) {
       <div class="progress">
         <span class="spinner" aria-hidden="true"></span>
-        <span>Verificando quais jogos têm Co-op online… {{ progress().done }} de {{ progress().total }}</span>
+        <span>Verificando quais jogos têm Co-op ou PvP online… {{ progress().done }} de {{ progress().total }}</span>
         <span
           class="progress-bar"
           role="progressbar"
@@ -55,9 +65,9 @@
     } @else if (cards().length === 0 && !busy()) {
       <div class="empty compact">
         @if (showingCommon()) {
-          Nenhum jogo coop online em comum entre todos os jogadores.
+          Nenhum jogo com {{ modeText().category }} em comum entre todos os jogadores.
         } @else {
-          Nenhum jogo com Co-op online encontrado na biblioteca.
+          Nenhum jogo com {{ modeText().category }} encontrado na biblioteca.
         }
       </div>
     } @else {

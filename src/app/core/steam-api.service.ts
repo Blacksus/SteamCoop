@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { OwnedGames, PlayerSummary } from './models';
+import { GameCategories, OwnedGames, PlayerSummary } from './models';
 
 /** HTTP status of a failed API call; 0 for network failures or unknown errors. */
 export function httpStatus(err: unknown): number {
@@ -30,10 +30,10 @@ export class SteamApiService {
     );
   }
 
-  async coop(appid: number): Promise<boolean> {
+  async categories(appid: number): Promise<GameCategories> {
     const res = await firstValueFrom(
-      this.http.get<{ appid: number; coop: boolean }>('/api/coop', { params: { appid } }),
+      this.http.get<{ appid: number } & GameCategories>('/api/categories', { params: { appid } }),
     );
-    return res.coop;
+    return { coop: res.coop, vs: res.vs };
   }
 }

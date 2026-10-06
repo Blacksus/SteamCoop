@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { CoopCache } from '../core/coop-cache';
-import { OwnedGames, PlayerSummary } from '../core/models';
+import { GameCategories, OwnedGames, PlayerSummary } from '../core/models';
 import { SteamApiService } from '../core/steam-api.service';
 import { LobbyStore, MESSAGES } from './lobby.store';
 
@@ -13,7 +13,7 @@ describe('LobbyStore', () => {
     resolve: ReturnType<typeof vi.fn<(input: string) => Promise<string>>>;
     player: ReturnType<typeof vi.fn<(id: string) => Promise<PlayerSummary>>>;
     ownedGames: ReturnType<typeof vi.fn<(id: string) => Promise<OwnedGames>>>;
-    coop: ReturnType<typeof vi.fn<(appid: number) => Promise<boolean>>>;
+    categories: ReturnType<typeof vi.fn<(appid: number) => Promise<GameCategories>>>;
   };
   let store: LobbyStore;
 
@@ -41,7 +41,7 @@ describe('LobbyStore', () => {
               ]
             : [{ appid: 620, name: 'Portal 2' }],
       })),
-      coop: vi.fn(async (appid: number) => coopApps.has(appid)),
+      categories: vi.fn(async (appid: number) => ({ coop: coopApps.has(appid), vs: appid === 620 || appid === 99 })),
     };
     TestBed.configureTestingModule({ providers: [{ provide: SteamApiService, useValue: api }] });
     store = TestBed.inject(LobbyStore);
@@ -142,14 +142,30 @@ describe('LobbyStore', () => {
     await store.addPlayer(ID_B);
     await settle();
 
-    expect(store.comparison().union.map((g) => g.appid)).toEqual([620, 548430]);
-    expect(store.comparison().common.map((g) => g.appid)).toEqual([620]);
-    expect(store.coopCounts().get(ID_A)).toBe(2);
-    expect(store.coopCounts().get(ID_B)).toBe(1);
+    expect(store.modeComparison().union.map((g) => g.appid)).toEqual([620, 548430]);
+    expect(store.modeComparison().common.map((g) => g.appid)).toEqual([620]);
+    expect(store.modeComparison().union.map((g) => g.vs)).toEqual([true, false]);
+    expect(store.gameCounts().get(ID_A)).toEqual({ coop: 2, vs: 2 });
+    expect(store.gameCounts().get(ID_B)).toEqual({ coop: 1, vs: 1 });
 
     expect(store.visibleGames()).toHaveLength(2);
     store.filter.set('common');
     expect(store.visibleGames().map((g) => g.appid)).toEqual([620]);
+  });
+
+  it('narrows the games to the selected mode, coop by default', async () => {
+    await store.addPlayer(ID_A);
+    await store.addPlayer(ID_B);
+    await settle();
+
+    expect(store.mode()).toBe('coop');
+    store.mode.set('vs');
+    expect(store.visibleGames().map((g) => g.appid)).toEqual([620, 99]);
+    store.filter.set('common');
+    expect(store.visibleGames().map((g) => g.appid)).toEqual([620]);
+    store.mode.set('all');
+    store.filter.set('all');
+    expect(store.visibleGames().map((g) => g.appid)).toEqual([620, 548430, 99]);
   });
 
   it('ignores the common filter with fewer than two valid players', async () => {

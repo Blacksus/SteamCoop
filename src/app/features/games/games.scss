@@ -61,6 +61,14 @@
   color: var(--text-muted);
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
 .hint {
   margin: 0;
   font-size: 13px;
@@ -157,8 +165,13 @@
   }
 
   .top,
+  .filters,
   .filter {
     width: 100%;
+  }
+
+  .filters {
+    gap: 8px;
   }
 
   .grid {

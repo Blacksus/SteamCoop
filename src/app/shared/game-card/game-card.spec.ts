@@ -9,7 +9,7 @@ function player(steamid: string, name: string, color: number): Player {
 
 const A = player('1', 'rafa_bk', 1);
 const B = player('2', 'lunatica', 2);
-const GAME: GameEntry = { appid: 548430, name: 'Deep Rock Galactic', owners: ['1', '2'] };
+const GAME: GameEntry = { appid: 548430, name: 'Deep Rock Galactic', owners: ['1', '2'], coop: true, vs: false };
 
 describe('gameInitials', () => {
   it('takes the first letter of up to two words', () => {

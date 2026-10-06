@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Player } from '../../core/models';
-import { GameEntry } from '../../state/compare';
+import { GameEntry, GameMode, filterByMode } from '../../state/compare';
 import { GamesFilter, LobbyStore } from '../../state/lobby.store';
 import { GameCard } from '../../shared/game-card/game-card';
 import { SegmentOption, SegmentedControl } from '../../shared/segmented-control/segmented-control';
@@ -10,6 +10,13 @@ const MAX_SKELETONS = 8;
 function games(n: number): string {
   return `${n} ${n === 1 ? 'jogo' : 'jogos'}`;
 }
+
+/** Interface copy for each mode. */
+const MODE_TEXT: Record<GameMode, { title: string; category: string }> = {
+  coop: { title: 'Jogos coop online', category: 'Co-op online' },
+  vs: { title: 'Jogos PvP online', category: 'PvP online' },
+  all: { title: 'Jogos multiplayer online', category: 'Co-op ou PvP online' },
+};
 
 @Component({
   selector: 'app-games',
@@ -29,6 +36,7 @@ export class Games {
   protected readonly onlyPrivate = computed(
     () => this.store.players().length > 0 && this.store.players().every((p) => p.status === 'private'),
   );
+  protected readonly modeText = computed(() => MODE_TEXT[this.store.mode()]);
   protected readonly showingCommon = computed(
     () => this.store.canCompare() && this.store.filter() === 'common',
   );
@@ -44,12 +52,12 @@ export class Games {
 
   protected readonly summary = computed(() => {
     const valid = this.store.validPlayers();
-    const { union, common } = this.store.comparison();
+    const { union, common } = this.store.modeComparison();
     if (valid.length === 0) {
       return this.loadingLibraries() ? 'Carregando a biblioteca…' : '';
     }
     if (valid.length === 1) {
-      return `${games(union.length)} com Co-op online na biblioteca de ${valid[0].name}.`;
+      return `${games(union.length)} com ${this.modeText().category} na biblioteca de ${valid[0].name}.`;
     }
     if (this.showingCommon()) {
       return `Mostrando ${games(common.length)} que todos os ${valid.length} jogadores têm.`;
@@ -58,7 +66,7 @@ export class Games {
   });
 
   protected readonly filterOptions = computed<SegmentOption<GamesFilter>[]>(() => {
-    const { union, common } = this.store.comparison();
+    const { union, common } = this.store.modeComparison();
     return [
       { value: 'all', label: 'Todos', count: union.length },
       {
@@ -68,6 +76,20 @@ export class Games {
         count: common.length,
         icon: 'overlap',
       },
+    ];
+  });
+
+  /** Mode counts follow the owners filter, so each one matches what its list would show. */
+  protected readonly modeOptions = computed<SegmentOption<GameMode>[]>(() => {
+    const comparison = this.store.comparison();
+    const count = (mode: GameMode) => {
+      const narrowed = filterByMode(comparison, mode);
+      return (this.showingCommon() ? narrowed.common : narrowed.union).length;
+    };
+    return [
+      { value: 'coop', label: 'Coop', count: count('coop') },
+      { value: 'vs', label: 'PvP', count: count('vs') },
+      { value: 'all', label: 'Ambos', count: count('all') },
     ];
   });
 
